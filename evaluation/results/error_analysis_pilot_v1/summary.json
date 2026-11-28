@@ -1,0 +1,944 @@
+{
+  "tags_version": "error-analysis-tags-2026-11-28-v1",
+  "tags_digest": "aaa52488f36d0f13ee4ed1dfb0e82a309be168297ba9166f181e906c101388b8",
+  "inputs": {
+    "evaluation/pilot_comparison_v2_summary.json": "c2a692e6102814133f741468e16c2bb2c2ff6e26517f443458b3bf74e7816f3a",
+    "evaluation/pilot_key_facts_v1.json": "ab7f3b6bd5effab06219acd6f9ae78941fc5d5f267d802dd345daeab21ac6c15"
+  },
+  "released_only": false,
+  "thresholds": {
+    "fuzzy_sentence_ratio": 0.85,
+    "token_overlap": 0.5
+  },
+  "item_count": 111,
+  "items_by_kind": {
+    "claim": 5,
+    "key_fact": 106
+  },
+  "items_by_category": {
+    "unsupported_background": 5,
+    "covered": 98,
+    "partial": 7,
+    "missing": 1
+  },
+  "unreviewed_rows": 111,
+  "reviewed_rows": 0,
+  "denominators": {
+    "adk:full": {
+      "outputs": 5,
+      "drafts": 1,
+      "claims": 168,
+      "key_facts": 53,
+      "released_claims": 133,
+      "released_key_facts": 40,
+      "partial_unavailable": 0
+    },
+    "baseline": {
+      "outputs": 5,
+      "drafts": 0,
+      "claims": 177,
+      "key_facts": 53,
+      "released_claims": 177,
+      "released_key_facts": 53,
+      "partial_unavailable": 0
+    }
+  },
+  "notes": {},
+  "slide_uses": "counts_primary_type.csv (first tag only, so totals add up)",
+  "counts_type_category_stage": [
+    {
+      "system": "adk:full",
+      "content_type": "allergy",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 9
+    },
+    {
+      "system": "adk:full",
+      "content_type": "diagnosis",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 20
+    },
+    {
+      "system": "adk:full",
+      "content_type": "diagnosis",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 6
+    },
+    {
+      "system": "adk:full",
+      "content_type": "diagnosis",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 14
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "category": "missing",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "general_background",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 4
+    },
+    {
+      "system": "adk:full",
+      "content_type": "lab_or_measurement",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 9
+    },
+    {
+      "system": "adk:full",
+      "content_type": "lab_or_measurement",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "lab_or_measurement",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "laterality",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 8
+    },
+    {
+      "system": "adk:full",
+      "content_type": "laterality",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 3
+    },
+    {
+      "system": "adk:full",
+      "content_type": "medication_dose",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 12
+    },
+    {
+      "system": "adk:full",
+      "content_type": "medication_dose",
+      "category": "missing",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "medication_dose",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "negation",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 11
+    },
+    {
+      "system": "adk:full",
+      "content_type": "negation",
+      "category": "missing",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "negation",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 3
+    },
+    {
+      "system": "adk:full",
+      "content_type": "pending_results",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "procedure",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 5
+    },
+    {
+      "system": "adk:full",
+      "content_type": "procedure",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "procedure",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "source_conflict",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 4
+    },
+    {
+      "system": "adk:full",
+      "content_type": "symptom_history",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 3
+    },
+    {
+      "system": "adk:full",
+      "content_type": "symptom_history",
+      "category": "missing",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "symptom_history",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "timing",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 3
+    },
+    {
+      "system": "adk:full",
+      "content_type": "timing",
+      "category": "missing",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "timing",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "uncertainty",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 7
+    },
+    {
+      "system": "adk:full",
+      "content_type": "uncertainty",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 3
+    },
+    {
+      "system": "baseline",
+      "content_type": "allergy",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 9
+    },
+    {
+      "system": "baseline",
+      "content_type": "diagnosis",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 25
+    },
+    {
+      "system": "baseline",
+      "content_type": "diagnosis",
+      "category": "partial",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "follow_up",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 16
+    },
+    {
+      "system": "baseline",
+      "content_type": "general_background",
+      "category": "unsupported_background",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "lab_or_measurement",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 10
+    },
+    {
+      "system": "baseline",
+      "content_type": "laterality",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 11
+    },
+    {
+      "system": "baseline",
+      "content_type": "medication_dose",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 15
+    },
+    {
+      "system": "baseline",
+      "content_type": "negation",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 14
+    },
+    {
+      "system": "baseline",
+      "content_type": "negation",
+      "category": "partial",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "pending_results",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 2
+    },
+    {
+      "system": "baseline",
+      "content_type": "procedure",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 7
+    },
+    {
+      "system": "baseline",
+      "content_type": "procedure",
+      "category": "unsupported_background",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "source_conflict",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 3
+    },
+    {
+      "system": "baseline",
+      "content_type": "source_conflict",
+      "category": "partial",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "symptom_history",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 5
+    },
+    {
+      "system": "baseline",
+      "content_type": "timing",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 5
+    },
+    {
+      "system": "baseline",
+      "content_type": "timing",
+      "category": "partial",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "uncertainty",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 10
+    }
+  ],
+  "counts_primary_type": [
+    {
+      "system": "adk:full",
+      "content_type": "allergy",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "diagnosis",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 4
+    },
+    {
+      "system": "adk:full",
+      "content_type": "diagnosis",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 7
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "category": "missing",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "lab_or_measurement",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 4
+    },
+    {
+      "system": "adk:full",
+      "content_type": "lab_or_measurement",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "laterality",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 8
+    },
+    {
+      "system": "adk:full",
+      "content_type": "laterality",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "medication_dose",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 12
+    },
+    {
+      "system": "adk:full",
+      "content_type": "negation",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 3
+    },
+    {
+      "system": "adk:full",
+      "content_type": "pending_results",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "procedure",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "procedure",
+      "category": "unsupported_background",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "source_conflict",
+      "category": "partial",
+      "stage": "no_trace",
+      "n": 4
+    },
+    {
+      "system": "adk:full",
+      "content_type": "symptom_history",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "uncertainty",
+      "category": "covered",
+      "stage": "no_trace",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "allergy",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 2
+    },
+    {
+      "system": "baseline",
+      "content_type": "diagnosis",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 4
+    },
+    {
+      "system": "baseline",
+      "content_type": "follow_up",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 9
+    },
+    {
+      "system": "baseline",
+      "content_type": "lab_or_measurement",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 4
+    },
+    {
+      "system": "baseline",
+      "content_type": "laterality",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 9
+    },
+    {
+      "system": "baseline",
+      "content_type": "medication_dose",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 12
+    },
+    {
+      "system": "baseline",
+      "content_type": "negation",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 3
+    },
+    {
+      "system": "baseline",
+      "content_type": "pending_results",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 2
+    },
+    {
+      "system": "baseline",
+      "content_type": "procedure",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 2
+    },
+    {
+      "system": "baseline",
+      "content_type": "procedure",
+      "category": "unsupported_background",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "source_conflict",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 3
+    },
+    {
+      "system": "baseline",
+      "content_type": "source_conflict",
+      "category": "partial",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "symptom_history",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "uncertainty",
+      "category": "covered",
+      "stage": "baseline_single_call",
+      "n": 1
+    }
+  ],
+  "rates_by_type": [
+    {
+      "system": "adk:full",
+      "content_type": "source_conflict",
+      "key_facts_total": 4,
+      "missing": 0,
+      "partial": 4,
+      "distorted": 0,
+      "missing_or_partial_rate": 1.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "medication_dose",
+      "key_facts_total": 15,
+      "missing": 1,
+      "partial": 2,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.2,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "pending_results",
+      "key_facts_total": 2,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "allergy",
+      "key_facts_total": 9,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "laterality",
+      "key_facts_total": 11,
+      "missing": 0,
+      "partial": 3,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.273,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "lab_or_measurement",
+      "key_facts_total": 10,
+      "missing": 0,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.1,
+      "unsupported_patient": 0,
+      "unsupported_background": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "follow_up",
+      "key_facts_total": 16,
+      "missing": 1,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.125,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "uncertainty",
+      "key_facts_total": 10,
+      "missing": 0,
+      "partial": 3,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.3,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "negation",
+      "key_facts_total": 15,
+      "missing": 1,
+      "partial": 3,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.267,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "timing",
+      "key_facts_total": 6,
+      "missing": 1,
+      "partial": 2,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.5,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "procedure",
+      "key_facts_total": 7,
+      "missing": 0,
+      "partial": 2,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.286,
+      "unsupported_patient": 0,
+      "unsupported_background": 1
+    },
+    {
+      "system": "adk:full",
+      "content_type": "diagnosis",
+      "key_facts_total": 26,
+      "missing": 0,
+      "partial": 6,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.231,
+      "unsupported_patient": 0,
+      "unsupported_background": 2
+    },
+    {
+      "system": "adk:full",
+      "content_type": "symptom_history",
+      "key_facts_total": 5,
+      "missing": 1,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.4,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "adk:full",
+      "content_type": "general_background",
+      "key_facts_total": 0,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": "n/a",
+      "unsupported_patient": 0,
+      "unsupported_background": 4
+    },
+    {
+      "system": "baseline",
+      "content_type": "source_conflict",
+      "key_facts_total": 4,
+      "missing": 0,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.25,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "medication_dose",
+      "key_facts_total": 15,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "pending_results",
+      "key_facts_total": 2,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "allergy",
+      "key_facts_total": 9,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "laterality",
+      "key_facts_total": 11,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "lab_or_measurement",
+      "key_facts_total": 10,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "follow_up",
+      "key_facts_total": 16,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "uncertainty",
+      "key_facts_total": 10,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "negation",
+      "key_facts_total": 15,
+      "missing": 0,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.067,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "timing",
+      "key_facts_total": 6,
+      "missing": 0,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.167,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "procedure",
+      "key_facts_total": 7,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 1
+    },
+    {
+      "system": "baseline",
+      "content_type": "diagnosis",
+      "key_facts_total": 26,
+      "missing": 0,
+      "partial": 1,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.038,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "symptom_history",
+      "key_facts_total": 5,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": 0.0,
+      "unsupported_patient": 0,
+      "unsupported_background": 0
+    },
+    {
+      "system": "baseline",
+      "content_type": "general_background",
+      "key_facts_total": 0,
+      "missing": 0,
+      "partial": 0,
+      "distorted": 0,
+      "missing_or_partial_rate": "n/a",
+      "unsupported_patient": 0,
+      "unsupported_background": 1
+    }
+  ],
+  "catches_by_stage": []
+}

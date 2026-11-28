@@ -1,0 +1,66 @@
+{
+  "version": "error-analysis-tags-2026-11-28-v1",
+  "note": "Suggested tags only. A reviewer confirms or replaces them in items.csv (reviewed_tags). Changing this file changes the tags_digest in summary.json.",
+  "tags": {
+    "source_conflict": "The report contradicts itself (for example a denial and a later diagnosis, or two locations for one finding).",
+    "medication_dose": "A drug: its name, dose, unit, route, frequency, or the reason it is given or kept.",
+    "pending_results": "A test that was ordered or done whose results are still awaited.",
+    "allergy": "An allergy, allergic reaction, or allergy testing and treatment.",
+    "laterality": "Left, right, or bilateral.",
+    "lab_or_measurement": "A lab value, vital sign, imaging measurement, or any number with a unit.",
+    "follow_up": "Plans, referrals, return visits, discharge status and instructions.",
+    "uncertainty": "Suspected, possible, likely, cannot exclude, or uncertain cause.",
+    "negation": "Something stated as absent, denied, or negative.",
+    "timing": "Dates, durations, how long something has lasted, or the order of events.",
+    "procedure": "A test, scan, operation, or other procedure.",
+    "diagnosis": "A diagnosis, assessment, or impression.",
+    "symptom_history": "Symptoms, the presenting complaint, or past history.",
+    "general_background": "A general explanation (MedlinePlus style), not a statement about this patient.",
+    "other": "No rule fired. The reviewer must assign a tag."
+  },
+  "primary_order": [
+    "source_conflict", "medication_dose", "pending_results", "allergy", "laterality",
+    "lab_or_measurement", "follow_up", "uncertainty", "negation", "timing",
+    "procedure", "diagnosis", "symptom_history", "general_background", "other"
+  ],
+  "distortion_map": {
+    "negation": ["negation"],
+    "certainty": ["uncertainty"],
+    "number_or_unit": ["lab_or_measurement"],
+    "number_or_unit_with_medication": ["medication_dose"],
+    "laterality": ["laterality"],
+    "timing": ["timing"],
+    "medication": ["medication_dose"],
+    "other": []
+  },
+  "atom_type_map": {
+    "medication": "medication_dose",
+    "lab_value": "lab_or_measurement",
+    "diagnosis": "diagnosis",
+    "procedure": "procedure",
+    "symptom": "symptom_history",
+    "instruction": "follow_up"
+  },
+  "atom_assertion_map": {
+    "negated": "negation",
+    "uncertain": "uncertainty",
+    "pending": "pending_results",
+    "conditional": "uncertainty"
+  },
+  "keyword_rules": [
+    {"tag": "source_conflict", "pattern": "\\b(discrepan\\w*|conflict\\w*|incompatib\\w*|contradict\\w*)\\b"},
+    {"tag": "medication_dose", "pattern": "\\b(mg|mcg|ml|units?|tablets?|capsules?|daily|bid|tid|qid|prn|doses?|by mouth|prescri\\w+|medications?|atenolol|keflex|cephalosporin\\w*|bactrim|micronase|epipen|steroids?|corticosteroid\\w*|antihistamine\\w*|bronchodilators?|antibiotics?)\\b"},
+    {"tag": "pending_results", "pattern": "\\b(pending|awaiting|will get the results|still to follow|results? (are|is) (still )?to follow|to be obtained)\\b"},
+    {"tag": "allergy", "pattern": "\\b(allerg\\w*|anaphyla\\w*|angioedema|urticaria|hives|rast|epipen|perioral swelling)\\b"},
+    {"tag": "laterality", "pattern": "\\b(left|right|bilateral\\w*|both sides)\\b"},
+    {"tag": "lab_or_measurement", "pattern": "(\\d+(\\.\\d+)?\\s?(cm|mm|mmhg|bpm|kg|lbs?|pounds|degrees|mg/dl)\\b|\\d+(\\.\\d+)?\\s?%|\\b(\\d+/\\d+|blood pressure|pulse|temperature|labs?|levels?|counts?|cbc|a1c|glucose|hemoglobin|hematocrit|potassium|sodium|creatinine|ejection fraction|measurements?|stenosis|velocit\\w+))"},
+    {"tag": "follow_up", "pattern": "\\b(follow[- ]?up|return\\w*|refer\\w*|recommend\\w*|discharg\\w*|appointments?|clinic|consult\\w*|instruct\\w*|emergency room|should|advised?)\\b"},
+    {"tag": "uncertainty", "pattern": "\\b(suspect\\w*|suspicious|possible|possibly|may represent|uncertain|likely|probabl\\w+|cannot (be )?exclude\\w*|questionable|indeterminate|etiology)\\b"},
+    {"tag": "negation", "pattern": "\\b(no|not|denies|denied|without|negative for|absence of|ruled out|never)\\b"},
+    {"tag": "timing", "pattern": "(\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b|\\b\\d+\\s?(days?|weeks?|months?|years?)\\b|\\b(since|ago|prior to|previously|long-?standing|longstanding|after discharge|history of)\\b)"},
+    {"tag": "procedure", "pattern": "\\b(ct|cta|mri|ultrasound|doppler|x-?ray|scan|biopsy|surgery|catheteri\\w+|dialysis|permcath|endarterectomy|imaging|technique|noncontrast|contrast)\\b"},
+    {"tag": "diagnosis", "pattern": "\\b(diagnos\\w*|assessment|impression|disease|disorder|failure|cystitis|diabetes|hypertension|copd|exacerbation|infection|cellulitis|carcinoma|cancer|nodule|lesion|cyst|plaque|thrombocytopenia|anemia|enlarged|enlargement)\\b"},
+    {"tag": "symptom_history", "pattern": "\\b(pain|swelling|presents?|presenting|complain\\w*|symptoms?|cough|shortness of breath|fever|nausea|problems?)\\b"}
+  ],
+  "conflict_pattern": "\\b(discrepan\\w*|conflict\\w*|incompatib\\w*)\\b"
+}
