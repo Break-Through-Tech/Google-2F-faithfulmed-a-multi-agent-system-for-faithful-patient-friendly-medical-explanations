@@ -1,6 +1,7 @@
 """Local configuration; importing this module never calls an external service."""
 
 import os
+from contextvars import ContextVar
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -10,6 +11,19 @@ load_dotenv(ROOT / '.env')
 if os.environ.get('GEMINI_API_KEY'):
     os.environ['GOOGLE_API_KEY'] = os.environ['GEMINI_API_KEY']
 MODEL = os.environ.get('FAITHFULMED_MODEL', 'gemini-3.8-flash')
+response_usage = ContextVar('response_usage', default=None)
+
+
+def token_counts(usage):
+    if usage is None:
+        return None
+    return {
+        'prompt_tokens': getattr(usage, 'prompt_token_count', None),
+        'output_tokens': getattr(usage, 'candidates_token_count', None),
+        'total_tokens': getattr(usage, 'total_token_count', None),
+        'thinking_tokens': getattr(usage, 'thoughts_token_count', None),
+        'cached_input_tokens': getattr(usage, 'cached_content_token_count', None),
+    }
 
 
 def model_client():
@@ -23,6 +37,9 @@ def model_client():
 
 
 def require_text(response):
+    usage = response_usage.get()
+    if usage is not None:
+        usage.append(token_counts(getattr(response, 'usage_metadata', None)))
     candidates = response.candidates or []
     if not candidates or str(candidates[0].finish_reason).split('.')[-1] != 'STOP':
         raise ValueError('The model did not finish a complete response.')

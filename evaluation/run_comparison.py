@@ -43,10 +43,11 @@ SYSTEMS = ("baseline", "adk")
 VARIANTS = ("full", "no_readability", "no_extractor", "no_retrieval", "no_verifier_refiner")
 RETRYABLE = {"error", "failed", "no_context"}
 DRAFT_STATUSES = {"needs_review", "needs_simplification"}
-# The same access and quota errors that stop evaluation/score_outputs.py.
-STOP_CODES = {400, 401, 403, 404, 429}
+# Stop on access, payment, or quota errors rather than retrying for each report.
+STOP_CODES = {400, 401, 402, 403, 404, 429}
 ADK_SOURCES = ("faithfulmed_demo/agent.py", "faithfulmed_demo/config.py", "faithfulmed_demo/fixtures.py",
-               "faithfulmed_demo/refiner_adapter.py", "faithfulmed_demo/roles/*.py", "evaluation/readability.py")
+               "faithfulmed_demo/execution_trace.py", "faithfulmed_demo/refiner_adapter.py",
+               "faithfulmed_demo/roles/*.py", "evaluation/readability.py")
 
 
 @dataclass
@@ -83,7 +84,9 @@ def token_counts(usage):
         return None
     return {"prompt_tokens": getattr(usage, "prompt_token_count", None),
             "output_tokens": getattr(usage, "candidates_token_count", None),
-            "total_tokens": getattr(usage, "total_token_count", None)}
+            "total_tokens": getattr(usage, "total_token_count", None),
+            "thinking_tokens": getattr(usage, "thoughts_token_count", None),
+            "cached_input_tokens": getattr(usage, "cached_content_token_count", None)}
 
 
 def code_version(*patterns):
@@ -240,7 +243,9 @@ def run_baseline_attempt(backend, text):
     except Exception as exc:
         fields.update(status="error", error=describe_error(exc))
     if backend.usage and backend.usage.counts:
-        fields["token_usage"] = {"scope": "the one generation call", **backend.usage.counts}
+        fields["token_usage"] = {"scope": "Gemini generation; retrieval embeddings excluded",
+                                 "coverage": "complete" if backend.usage.counts["total_tokens"] is not None else "partial",
+                                 **backend.usage.counts}
     return fields
 
 
@@ -300,14 +305,25 @@ async def invoke_adk(message, session_id, events, scripted=False, variant="full"
     return session.state
 
 
-def adk_token_usage(events):
-    """ADK events only report calls made by the Extractor's LlmAgent."""
-    used = [token_counts(event.usage_metadata) for event in events if event.usage_metadata]
-    if not used:
+def adk_token_usage(trace):
+    """Summarize provider usage from every attempted model step in this run."""
+    calls = [
+        {"stage": row["stage"], "name": row["name"], "status": row["status"],
+         "responses": row.get("model_response_usage", [])}
+        for row in trace if row["kind"] == "model" and row["status"] != "skipped"
+    ]
+    if not calls:
         return None
-    return {"scope": "Extractor only; Simplifier and Verifier calls are not reported in ADK events",
-            **{key: sum(entry[key] or 0 for entry in used)
-               for key in ("prompt_tokens", "output_tokens", "total_tokens")}}
+    responses = [response for call in calls for response in call["responses"]]
+    totals = {}
+    for key in ("prompt_tokens", "output_tokens", "total_tokens", "thinking_tokens", "cached_input_tokens"):
+        values = [response[key] for response in responses if response and response.get(key) is not None]
+        totals[key] = sum(values) if values else None
+    complete = all(call["responses"] and all(
+        response is not None and response["total_tokens"] is not None
+        for response in call["responses"]) for call in calls)
+    return {"scope": "Gemini generation; retrieval embeddings excluded",
+            "coverage": "complete" if complete else "partial", "calls": calls, **totals}
 
 
 def run_adk_attempt(backend, text, session_id):
@@ -326,7 +342,13 @@ def run_adk_attempt(backend, text, session_id):
                             model=backend.model if backend.check_model else None, variant=backend.variant)
     except Exception as exc:
         fields = {**failure, "error": describe_error(exc)}
-    fields["token_usage"] = adk_token_usage(events)
+    trace_rows = (state or {}).get("execution_trace", [])
+    if not trace_rows:
+        for event in reversed(events):
+            if event.author == "WorkflowTrace" and event.actions.state_delta.get("execution_trace"):
+                trace_rows = event.actions.state_delta["execution_trace"]
+                break
+    fields["token_usage"] = None if scripted else adk_token_usage(trace_rows)
     trace = {"runner_mode": backend.mode, "state": state,
              "events": [event.model_dump(mode="json", exclude_none=True) for event in events]}
     if scripted:

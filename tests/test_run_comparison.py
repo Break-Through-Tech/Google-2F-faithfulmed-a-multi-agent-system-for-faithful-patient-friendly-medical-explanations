@@ -313,6 +313,58 @@ class VariantRunTests(RunnerTestCase):
 
 
 class LiveLogicTests(RunnerTestCase):
+    def test_adk_usage_includes_direct_calls_and_readability_recheck(self):
+        from google.adk.models.llm_response import LlmResponse
+        from google.genai import types
+        from faithfulmed_demo import agent
+
+        async def extract(*args, **kwargs):
+            yield LlmResponse(
+                content=types.Content(role="model", parts=[types.Part(text=rc.scripted_atoms(REPORT))]),
+                usage_metadata=types.GenerateContentResponseUsageMetadata(
+                    prompt_token_count=20, candidates_token_count=5, total_token_count=25),
+            )
+
+        verdict = json.dumps({"issues": [], "scope": "test", "supported_examples": []})
+        scores = [
+            {"readability_status": "needs_simplification", "readability_pass": False,
+             "readability_score": {"flesch_kincaid_grade": 10}, "final_answer": "", "suggestion": ""},
+            {"readability_status": "passed", "readability_pass": True,
+             "readability_score": {"flesch_kincaid_grade": 6}, "final_answer": "Plain text.", "suggestion": ""},
+        ]
+        with (patch("google.adk.models.google_llm.Gemini.generate_content_async", new=extract),
+              patch("retrieval.gemini_chroma.search", return_value=[CHUNK]),
+              patch("faithfulmed_demo.roles.simplifier.model_client",
+                    return_value=contextlib.nullcontext(FakeClient())),
+              patch("faithfulmed_demo.roles.verifier.model_client",
+                    side_effect=lambda: contextlib.nullcontext(FakeClient(text=verdict))),
+              patch("faithfulmed_demo.config.model_client",
+                    return_value=contextlib.nullcontext(FakeClient(text="Plain text."))),
+              patch("faithfulmed_demo.agent.run_readability", side_effect=scores)):
+            backend = fake_live_backend()
+            backend.model = agent.MODEL
+            fields, _ = rc.run_adk_attempt(backend, REPORT, "usage-test")
+        self.assertEqual(fields["status"], "complete", fields["error"])
+        usage = fields["token_usage"]
+        self.assertEqual(usage["coverage"], "complete")
+        self.assertEqual(usage["total_tokens"], 25 + 4 * 14)
+        self.assertEqual([call["name"] for call in usage["calls"]], [
+            "ClinicalExtractor / Gemini", "run_simplifier / Gemini", "Verifier judgment",
+            "Readability rewrite / round 1", "Verifier recheck / wording 1",
+        ])
+
+    def test_missing_model_usage_keeps_known_totals_partial(self):
+        trace = [
+            {"kind": "model", "status": "completed", "stage": "Extractor", "name": "extract",
+             "model_response_usage": [{"total_tokens": 25}]},
+            {"kind": "model", "status": "failed", "stage": "Simplifier", "name": "simplify"},
+            {"kind": "model", "status": "skipped", "stage": "Verifier", "name": "verify"},
+        ]
+        usage = rc.adk_token_usage(trace)
+        self.assertEqual(usage["coverage"], "partial")
+        self.assertEqual(usage["total_tokens"], 25)
+        self.assertEqual(len(usage["calls"]), 2)
+
     def test_both_systems_get_the_full_report_and_top_k_three(self):
         client = FakeClient()
         backend = fake_live_backend(client)

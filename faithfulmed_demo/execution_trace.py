@@ -6,6 +6,7 @@ import json
 import time
 from datetime import datetime, timezone
 from google.adk.events import Event, EventActions
+from .config import response_usage
 
 def preview(value):
     if hasattr(value,'model_dump'):value=value.model_dump()
@@ -25,11 +26,13 @@ def start(ctx,stage,name,kind,inputs=None):
     rows.append(row);ctx.session.state['execution_trace']=rows
     return row['id'],time.perf_counter()
 
-def finish(ctx,token,status='completed',output=None,error=None):
+def finish(ctx,token,status='completed',output=None,error=None,usage=None):
     identifier,started=token
     rows=copy.deepcopy(ctx.session.state['execution_trace'])
     row=next(r for r in rows if r['id']==identifier)
     row.update(status=status,duration_ms=round((time.perf_counter()-started)*1000,2),output=preview(output))
+    if usage is not None:
+        row['model_response_usage'] = usage
     if error:
         row['error_type']=type(error).__name__
         code=getattr(error,'code',None)
@@ -53,13 +56,18 @@ def fail_open_calls(ctx,stage,error):
 async def call(ctx,stage,name,kind,fn,box,*args,inputs=None,**kwargs):
     token=start(ctx,stage,name,kind,inputs)
     yield event(ctx)
+    usage = [] if kind == 'model' else None
     try:
-        result=await fn(*args,**kwargs) if inspect.iscoroutinefunction(fn) else await asyncio.to_thread(fn,*args,**kwargs)
+        usage_token = response_usage.set(usage)
+        try:
+            result=await fn(*args,**kwargs) if inspect.iscoroutinefunction(fn) else await asyncio.to_thread(fn,*args,**kwargs)
+        finally:
+            response_usage.reset(usage_token)
     except Exception as exc:
-        yield finish(ctx,token,'failed',error=exc)
+        yield finish(ctx,token,'failed',error=exc,usage=usage)
         raise
     box['result']=result
-    yield finish(ctx,token,output=result)
+    yield finish(ctx,token,output=result,usage=usage)
 
 def interrupt(state):
     rows=copy.deepcopy(state.get('execution_trace',[]))
