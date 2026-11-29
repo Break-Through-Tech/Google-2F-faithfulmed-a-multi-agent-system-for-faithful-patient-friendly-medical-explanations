@@ -14,7 +14,7 @@ for the earlier results and scoring limits; the new run retains its own failures
 2. Gives both systems the full report text as the note and as the search query, with `top_k` 3 and the same Gemini index.
 3. Saves the results file after every call, so stopping partway loses at most the call in progress.
 4. On a rerun, skips finished records. Failed records run again only if you add `--retry-errors`, and earlier failures are kept in the record's `attempts` list.
-5. Stops the batch on a service access or quota error (codes 400, 401, 403, 404 and 429). Saved records are kept, so you can resume later.
+5. Stops the batch on a service access, payment, or quota error (codes 400, 401, 402, 403, 404 and 429). Saved records are kept, so you can resume later.
 
 ## Before a live run
 
@@ -112,7 +112,17 @@ Everything under `data/comparison_results/` is ignored by Git.
 
 **Checking retrieval:** each `retrieval_comparison` entry says `match`, `mismatch` or `not_comparable` for one report. `match` means the same query, `top_k` and passages in the same order. `not_comparable` means at least one system saved no passages. Investigate any `mismatch` before scoring. Each record also keeps its query and passages.
 
-**Token counts:** `token_usage` is complete for the baseline's generation call. For ADK it covers the Extractor only, because the Simplifier and Verifier calls do not report tokens through ADK events. Neither system's count includes embedding the search query.
+**Token counts:** `token_usage` records Gemini generation usage for the baseline
+call and for each ADK model step, including the Extractor, Simplifier, Verifier,
+readability rewrites, and Verifier rechecks after repairs or rewrites. ADK records
+include calls and totals. Generation usage excludes retrieval embeddings, local
+operations, and skipped stages. Offline runs have no provider token counts.
+
+`coverage: complete` means each attempted generation step returned usage with
+a provider total. Missing responses or totals make ADK coverage `partial`, with
+totals reflecting only known counts. Fields with no reported counts are null.
+Thinking tokens are listed when available and are already part of the provider
+total. Use a fresh output path to collect the new counts.
 
 ## When settings change
 

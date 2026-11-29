@@ -8,7 +8,7 @@ from google.adk.agents import BaseAgent, SequentialAgent
 from google.adk.events import Event, EventActions
 from google.genai import types
 
-from .config import MODEL
+from .config import MODEL, token_counts
 from . import execution_trace as execution
 from . import fixtures
 from .roles.extractor import ClinicalAtoms, create_extractor, validate_source_quotes
@@ -119,13 +119,20 @@ class ExtractorStage(DemoStage):
         else:
             token=execution.start(ctx,self.name,'ClinicalExtractor / Gemini','model',{'report':state['source_report'],'model':state['model']})
             yield execution.event(ctx)
-            async for event in self.sub_agents[0].run_async(ctx):
-                if event.error_code:
-                    raise ValueError('Extractor model error.')
-                yield event
-            raw = state['atoms']
-            atoms = ClinicalAtoms.model_validate_json(raw) if isinstance(raw, str) else ClinicalAtoms.model_validate(raw)
-            yield execution.finish(ctx,token,output=atoms.model_dump())
+            usage = []
+            try:
+                async for event in self.sub_agents[0].run_async(ctx):
+                    if not event.partial and event.usage_metadata is not None:
+                        usage.append(token_counts(event.usage_metadata))
+                    if event.error_code:
+                        raise ValueError('Extractor model error.')
+                    yield event
+                raw = state['atoms']
+                atoms = ClinicalAtoms.model_validate_json(raw) if isinstance(raw, str) else ClinicalAtoms.model_validate(raw)
+            except Exception as exc:
+                yield execution.finish(ctx,token,'failed',error=exc,usage=usage)
+                raise
+            yield execution.finish(ctx,token,output=atoms.model_dump(),usage=usage)
         if not atoms.root:
             raise ValueError('No clinical facts extracted.')
         yield emit(ctx, self.name, 'Source-linked atoms:\n' + atoms.model_dump_json(indent=2),
