@@ -53,6 +53,9 @@ Coverage:
 - Never supply a missing unit.
 - Include conditions attached to medication use and emergency advice
   explicitly in atom text, not only in source_quote.
+- Extract the stated reason for starting, stopping, or continuing a
+  medication, including uncertainty about the current medication list,
+  as its own fact or as part of the treatment fact.
 
 Supporting quotes:
 - Include an exact, unchanged source_quote supporting each fact.

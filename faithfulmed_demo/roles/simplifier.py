@@ -34,10 +34,15 @@ def run_simplifier(atoms: list | str, retrieved_context: str, *, model: str = MO
         "6. Preserve the strength of evidence: 'tests did not show a heart attack' must "
         "remain 'tests did not show a heart attack', not 'you did not have a heart attack' "
         "or 'heart attack was ruled out'. Do not turn a test result into diagnostic certainty.\n"
-        "7. Copy documented medication strengths, units, and schedules faithfully. If a "
-        "unit or number of tablets per dose is missing, leave it unspecified. Do not "
-        "infer it from a product name or a typical dose. When the report explains a "
-        "medication decision, retain that reason and any stated risks or tradeoffs."
+        "7. Keep medication strength, dosage form, amount per dose, schedule, and "
+        "dispensed quantity distinct. A strength written as '25 mg tablet' does not "
+        "specify one tablet per dose. A bare quantity such as '#60' does not establish "
+        "a dosage form. Expand route and schedule abbreviations without filling in "
+        "missing units, dosage forms, or tablet counts. Preserve the stated reason "
+        "for each medication decision, including risks and uncertainty about current "
+        "medications, even if this appears only in the original report.\n"
+        "8. Explain technical terms only when the report or supplied background passage "
+        "supports the explanation. Otherwise, retain the documented finding without an added definition."
     )
     
     # create prompt using inputs agreed upon
