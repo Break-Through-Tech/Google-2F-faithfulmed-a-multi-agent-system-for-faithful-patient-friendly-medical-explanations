@@ -266,3 +266,18 @@ def engineering_html(state: dict) -> str:
             f'<pre>{body}</pre></details>')
     parts.append('</div>')
     return ''.join(parts)
+
+
+def sentence_evidence_markdown(result):
+    """Render suggested source associations; never label them clinically verified."""
+    lines=[result['notice']]
+    for i,item in enumerate(result['items'],1):
+        lines.append(f"\n**Block {i} · {item['status']}**\n\n{escape(item['text'])}")
+        if not item['evidence']:
+            lines.append('No source association supplied.' if item['status']=='unlinked' else 'Nonclinical block.')
+        for span in item['evidence']:
+            url=_medlineplus_url(span.get('url'))
+            label=f"[MedlinePlus passage]({url})" if url else 'Original report' if span['origin']=='report' else 'Background passage (no usable URL)'
+            quote=escape(span['text']).replace('\n',' ')
+            lines.append(f"\n{label}:\n> {quote}")
+    return '\n'.join(lines)

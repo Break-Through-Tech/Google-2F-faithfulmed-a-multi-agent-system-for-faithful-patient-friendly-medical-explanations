@@ -1,6 +1,10 @@
 """Gradio presentation layer; launch with python -m faithfulmed_ui.app."""
 
 import argparse
+import asyncio
+
+from faithfulmed_demo.translation import LANGUAGES, NOTICE, translate_explanation
+from faithfulmed_demo.evidence_attribution import attribute_explanation
 from pathlib import Path
 
 import gradio as gr
@@ -8,9 +12,10 @@ import gradio as gr
 from faithfulmed_demo.config import ROOT
 from faithfulmed_demo.fixtures import SOURCE
 from .examples import BUILTIN, load_examples
+from .accessibility import READ_ALOUD_JS, STOP_SPEECH_JS
 from .pipeline import LIVE, MODES, Snapshot, stream_run
 from .presentation import (answer_markdown, checks_markdown, facts_rows, metrics_html,
-                           progress_html, sources_html, status_html, trace_state, engineering_html)
+                           progress_html, sources_html, status_html, trace_state, engineering_html, sentence_evidence_markdown)
 
 CSS = Path(__file__).with_name("style.css").read_text(encoding="utf-8")
 
@@ -34,7 +39,8 @@ def build_ui():
             <section class="intro"><p class="eyebrow">UNDERSTAND YOUR MEDICAL REPORT</p>
             <h1>Clearer words.<br><span>The same important facts.</span></h1>
             <p>Turn a medical report into a plain-language explanation, with source references and visible checks.</p></section>''')
-        with gr.Row(equal_height=False, elem_id="workspace"):
+        run_state = gr.State({})
+        with gr.Column(elem_id="workspace"):
             with gr.Column(scale=5, min_width=320, elem_id="input-panel"):
                 gr.Markdown("## 1. Choose a report\nPaste a sample report, or explore one of the examples below.")
                 with gr.Accordion('Demo settings',open=False):
@@ -53,6 +59,20 @@ def build_ui():
                     with gr.Tab("User view"):
                         answer = gr.Markdown("Your explanation will appear here when the checks finish.",
                                              elem_id="explanation", buttons=["copy"], sanitize_html=True)
+                        with gr.Row():
+                            read_english = gr.Button('Read English aloud', size='sm')
+                            stop_speech = gr.Button('Stop audio', size='sm')
+                        with gr.Accordion('Read this in another language', open=False):
+                            gr.Markdown('Translate a completed live explanation. The English text stays above. '+NOTICE)
+                            language = gr.Dropdown(choices=list(LANGUAGES), value='Spanish', label='Translation language')
+                            translate_button = gr.Button('Translate explanation', interactive=False)
+                            translation_note = gr.Markdown('Run a live report first.')
+                            translated = gr.Markdown('', sanitize_html=True)
+                            read_translated = gr.Button('Read translation aloud', size='sm')
+                            gr.Markdown('Read aloud uses an available browser/device voice. Language support varies.')
+                        with gr.Accordion('Sentence-by-sentence evidence', open=False):
+                            link_button = gr.Button('Suggest evidence links', interactive=False)
+                            sentence_evidence = gr.Markdown('Run a live report first.', sanitize_html=True)
                         with gr.Accordion('Medical background sources',open=False):
                             sources = gr.HTML(sources_html({}))
                         gr.Markdown('Check pending results and follow-up instructions in your explanation. If the result needs review, use the original report and ask your care team for clarification.',elem_classes='muted')
@@ -76,7 +96,9 @@ def build_ui():
         def reset_outputs():
             return ('<div class="result-status idle"><span class="status-dot"></span><div><strong>Ready when you are</strong><p>Run the pipeline to check the selected report.</p></div></div>',
                     progress_html(idle), metrics_html(idle), "Your explanation will appear here when the checks finish.",
-                    sources_html({}), [], checks_markdown({}), {}, engineering_html({}))
+                    sources_html({}), [], checks_markdown({}), {}, engineering_html({}), {},
+                    gr.Button(interactive=False), 'Run a live report first.', '',
+                    gr.Button(interactive=False), 'Run a live report first.')
 
         def select_example(choice):
             item = examples.get(choice)
@@ -84,7 +106,8 @@ def build_ui():
                 return (gr.skip(), "Paste your own sample report.", *reset_outputs())
             return (item["text"], item["note"], *reset_outputs())
 
-        example.change(select_example, [example], [report, example_note, *view_components], queue=False, api_visibility="private")
+        reset_components = [*view_components, run_state, translate_button, translation_note, translated, link_button, sentence_evidence]
+        example.change(select_example, [example], [report, example_note, *reset_components], js="(x) => { if (window.speechSynthesis) window.speechSynthesis.cancel(); return x; }", queue=False, api_visibility="private")
 
         def select_mode(value):
             live = value == LIVE
@@ -93,7 +116,7 @@ def build_ui():
             return (gr.Dropdown(value=BUILTIN, interactive=live), gr.Textbox(value=SOURCE, interactive=live),
                     examples[BUILTIN]["note"], note, *reset_outputs())
 
-        mode.change(select_mode, [mode], [example, report, example_note, mode_note, *view_components], queue=False, api_visibility="private")
+        mode.change(select_mode, [mode], [example, report, example_note, mode_note, *reset_components], queue=False, api_visibility="private")
 
         def report_edited(text):
             for item in examples.values():
@@ -101,7 +124,7 @@ def build_ui():
                     return (item["note"], *reset_outputs())
             return ("Custom report. The pipeline will use the text currently in this box.", *reset_outputs())
 
-        report.input(report_edited, [report], [example_note, *view_components], queue=False, api_visibility="private")
+        report.input(report_edited, [report], [example_note, *reset_components], js="(x) => { if (window.speechSynthesis) window.speechSynthesis.cancel(); return x; }", queue=False, api_visibility="private")
 
         async def run_report(text, selected_mode):
             async for view in stream_run(text, selected_mode):
@@ -111,12 +134,62 @@ def build_ui():
                        sources_html(view.state), facts_rows(view.state), checks_markdown(view.state), trace_state(view.state), engineering_html(view.state),
                        gr.Button(interactive=unlocked, value="Run again →" if unlocked else "Processing report…"),
                        gr.Radio(interactive=unlocked), gr.Dropdown(interactive=unlocked and live),
-                       gr.Textbox(interactive=unlocked and live))
+                       gr.Textbox(interactive=unlocked and live),
+                       view.state if unlocked else {},
+                       gr.Button(interactive=unlocked and live and view.state.get('run_status') == 'complete'),
+                       'Choose a language to translate the explanation.' if unlocked and live and view.state.get('run_status') == 'complete' else 'Translation requires a completed live explanation.', '',
+                       gr.Button(interactive=unlocked and live and view.state.get('run_status') == 'complete'), 'Run a live report first.' if not unlocked else 'Select Suggest evidence links to inspect each explanation block.')
 
         run_button.click(run_report, [report, mode],
-                         [*view_components, run_button, mode, example, report],
+                         [*view_components, run_button, mode, example, report, run_state, translate_button, translation_note, translated, link_button, sentence_evidence],
                          concurrency_limit=1, concurrency_id="faithfulmed", trigger_mode="once",
                          show_progress="minimal", api_name="simplify", api_visibility="private")
+        async def translate_current(state, choice, current_report):
+            # Lock the inputs during the two bounded calls so an old translation cannot
+            # be displayed under a different report. No source or error body is logged.
+            yield ('Checking translation…', '', *[gr.update(interactive=False) for _ in range(6)])
+            note, text = 'Translation needs review. The English explanation is unchanged.', ''
+            try:
+                if state.get('source_report', '').strip() != current_report.strip():
+                    raise ValueError('Run the current report before translating.')
+                result = await asyncio.wait_for(asyncio.to_thread(translate_explanation, state, choice), timeout=150)
+                if result.status == 'automated_checks_passed':
+                    note, text = NOTICE, result.text
+                else:
+                    note += ' Automated integrity or meaning checks did not clear the candidate.'
+            except (ValueError, TimeoutError):
+                note = 'Translation is unavailable or needs review. Run a live report and check the local model configuration.'
+            except Exception:
+                note = 'The translation service failed. Try again later. The English explanation is unchanged.'
+            yield (note, text, gr.update(interactive=True), gr.update(interactive=True),
+                   gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True),
+                   gr.update(interactive=True))
+
+        translate_button.click(translate_current, [run_state, language, report],
+            [translation_note, translated, run_button, report, example, mode, language, translate_button],
+            concurrency_limit=1, concurrency_id='faithfulmed', trigger_mode='once',
+            api_name='translate', api_visibility='private', show_progress='minimal')
+        async def link_current(state, current_report):
+            yield ('Mapping source spans…', *[gr.update(interactive=False) for _ in range(6)])
+            text='Evidence associations are unavailable. Existing source references remain available.'
+            try:
+                if state.get('source_report','').strip()!=current_report.strip():
+                    raise ValueError('Changed report.')
+                result=await asyncio.wait_for(asyncio.to_thread(attribute_explanation,state),timeout=75)
+                text=sentence_evidence_markdown(result)
+            except Exception:
+                pass  # Provider responses can contain source text or credentials.
+            yield (text, *[gr.update(interactive=True) for _ in range(6)])
+
+        link_button.click(link_current, [run_state, report],
+            [sentence_evidence, run_button, report, example, mode, translate_button, link_button],
+            concurrency_limit=1, concurrency_id='faithfulmed', trigger_mode='once',
+            api_name='evidence', api_visibility='private', show_progress='minimal')
+        read_english.click(fn=None, inputs=[answer], js=READ_ALOUD_JS, queue=False)
+        read_translated.click(fn=None, inputs=[translated, language], js=READ_ALOUD_JS, queue=False)
+        stop_speech.click(fn=None, js=STOP_SPEECH_JS, queue=False)
+        language.change(lambda: ('Select Translate explanation to use this language.', ''),
+                        outputs=[translation_note, translated], queue=False, api_visibility='private')
     return app.queue(max_size=8, default_concurrency_limit=1)
 
 
