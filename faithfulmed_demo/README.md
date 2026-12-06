@@ -29,7 +29,7 @@ Leave that terminal running. Open **http://127.0.0.1:8000**, select
 
 | Message | What happens |
 | --- | --- |
-| `/offline-error` | A scripted synthetic chest-pain example includes the deliberately false claim “You have pneumonia.” The fixture Verifier flags it; the Refiner removes only that sentence and rechecks it. No Gemini calls or vector search. |
+| `/offline-error` | The scripted chest-pain demo flags and removes the unsupported pneumonia claim, rechecks the repair, then runs one scripted readability rewrite with a Verifier recheck and a fresh reading grade. No Gemini calls or vector search. |
 | `/offline` | The same scripted example without the false claim. The Refiner leaves the draft unchanged. |
 | `/demo` | The existing synthetic chest-pain note runs through the real Extractor, Gemini/Chroma retrieval, Gemini Simplifier and Verifier, targeted repairs if needed, and local readability scoring. |
 | Paste a synthetic note | The live path uses that note. Each new message starts a fresh note and clears the previous run's state. |

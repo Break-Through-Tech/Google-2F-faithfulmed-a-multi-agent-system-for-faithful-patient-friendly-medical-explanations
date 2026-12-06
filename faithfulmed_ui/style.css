@@ -50,6 +50,18 @@ body { margin: 0; background: #f6f7f3 !important; }
 .metric small { font-size: 10px; color: #788276; margin-top: 4px; line-height: 1.4; }
 #explanation { min-height: 220px; padding: 15px 4px; line-height: 1.75; font-size: 15px; }
 #explanation h3 { color: #234b38; font-size: 18px; margin-top: 20px; }
+#explanation h4 {
+  background: #f0f5ee;
+  border-left: 3px solid #71946f;
+  border-radius: 0 6px 6px 0;
+  color: #234b38;
+  font-size: 15px;
+  margin: 18px 0 8px;
+  padding: 5px 10px;
+}
+#explanation ul { padding-inline-start: 24px; }
+#explanation li + li { margin-top: 5px; }
+#explanation li::marker { color: #52765c; }
 .source-card { border: 1px solid #e1e7dc; border-radius: 10px; padding: 15px; margin-bottom: 12px; background: #fcfdf9; }
 .source-card h4 { margin: 0 0 8px; font-size: 14px; }
 .source-card a { color: #326441; }

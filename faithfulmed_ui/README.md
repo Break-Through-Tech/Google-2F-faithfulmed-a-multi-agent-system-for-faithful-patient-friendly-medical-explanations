@@ -43,7 +43,8 @@ changes the frozen reports. Source caveats appear below the example selector.
 
 1. Open **Demo settings** and select **Scripted repair walkthrough** for a repeatable, no-API example. It
    uses the fixed chest-pain report and demonstrates removal of an intentionally
-   unsupported claim and a subsequent Verifier check.
+   unsupported claim, then one readability rewrite. In **Engineering view**, expand the entries
+   for both Verifier rechecks and the final readability score.
 2. Select **Live Gemini**, choose a report, and click **Simplify report** to run
    the real pipeline. Each click makes a fresh, isolated ADK session.
 3. Start in **User view** to show the explanation and medical background sources.

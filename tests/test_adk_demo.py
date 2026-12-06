@@ -193,7 +193,11 @@ class VariantTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(variant=variant):
                 events, state = await self.invoke(variant, '/offline-error')
                 self.assertEqual(self.authors(events), self.authors(full_events))
-                self.assertEqual(self.rows_outside(state, dropped), self.rows_outside(full, dropped))
+                # The scripted rewrite demonstrates a Verifier recheck, so this
+                # ablation uses a draft that already passes the reading grade.
+                trace_exclusions = dropped | {'Readability'} if variant == 'no_verifier_refiner' else dropped
+                self.assertEqual(self.rows_outside(state, trace_exclusions),
+                                 self.rows_outside(full, trace_exclusions))
                 self.assertEqual(state['variant'], variant)
                 for stage in dropped - {'Simplifier'}:
                     self.assertEqual(state['stage_modes'][stage], f'not run ({variant} variant)')

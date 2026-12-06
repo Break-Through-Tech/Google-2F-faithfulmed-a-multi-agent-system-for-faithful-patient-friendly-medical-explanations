@@ -112,7 +112,7 @@ def build_ui():
         def select_mode(value):
             live = value == LIVE
             note = ("Uses Gemini and your local MedlinePlus index. Use public or synthetic reports for this demo." if live else
-                    "Scripted example only: fixed chest-pain text, no Gemini calls or database search. The repair walkthrough deliberately adds and removes a false claim.")
+                    "Scripted example only: fixed chest-pain text, no Gemini calls or database search. The repair walkthrough shows one fact repair and one readability rewrite, each rechecked.")
             return (gr.Dropdown(value=BUILTIN, interactive=live), gr.Textbox(value=SOURCE, interactive=live),
                     examples[BUILTIN]["note"], note, *reset_outputs())
 

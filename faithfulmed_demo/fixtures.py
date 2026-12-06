@@ -1,12 +1,18 @@
 """Explicitly scripted walkthrough, limited to the existing chest-pain example."""
 
 import json
+import re
 
 from .config import ROOT
 
 EXAMPLE = json.loads((ROOT / 'baseline/examples/synthetic_chest_pain.json').read_text(encoding='utf-8'))
 SOURCE = EXAMPLE['clinical_text']
-QUOTES = [sentence + '.' for sentence in SOURCE.split('. ')[:-1]] + [SOURCE.split('. ')[-1]]
+QUOTES = [
+    sentence
+    for line in SOURCE.splitlines()
+    if line and not line.endswith(':')
+    for sentence in re.split(r'(?<=\.) +', line)
+]
 ATOMS = [
     {'text': quote, 'type': kind, 'assertion': assertion, 'source_quote': quote}
     for quote, kind, assertion in zip(QUOTES,
@@ -19,12 +25,37 @@ CONTEXT = [{
     'metadata': {'source_url': 'https://medlineplus.gov/chestpain.html', 'title': 'Chest Pain'},
     'distance': None,
 }]
-DRAFT = ('You came to the hospital with chest pain. Your blood tests did not show a heart attack. '
-         'Your stress test was done, but the result is not back yet. Your liver test levels were high. '
-         'The cause is not yet known. You also have acid reflux. '
-         'See your heart doctor in two weeks and your main doctor in two to four weeks. '
-         'Your medicines will depend on the stress test result.')
+DRAFT = """### Your visit summary
+
+#### Why you came in
+- You went to the hospital for an evaluation of your chest pain.
+
+#### What your tests showed
+- **Troponin blood tests:** Your care team checked your troponin levels with repeated blood tests, which did not show signs of a heart attack.
+- **Nuclear stress test:** Your test is complete, and its result is still pending.
+- **Liver tests:** Your liver enzyme levels were higher than normal, and the cause of this increase remains uncertain.
+
+#### Other findings
+- The report also notes that you have acid reflux.
+
+#### Medicines and follow-up
+- **Discharge medicines:** The medicines prescribed when you leave the hospital will depend on the result of your nuclear stress test.
+- **Follow-up visits:** You will see a cardiologist, or heart specialist, in two weeks and your primary care doctor in two to four weeks.
+"""
 BAD_CLAIM = 'You have pneumonia.'
+REPAIR_DRAFT = (
+    'The patient presented to the hospital with chest pain, and serial troponin testing '
+    'did not show evidence of a heart attack. A nuclear stress test was performed and '
+    'the result remains pending. Liver enzyme levels were elevated for an uncertain reason. '
+    'The patient also has acid reflux. Follow-up is planned with a cardiologist in two weeks '
+    'and with a primary care physician in two to four weeks. Medication decisions at '
+    'discharge will depend on the nuclear stress test result.'
+)
+
+
+def scripted_readability_rewrite():
+    """Return the prepared plain-language version of the repaired chest-pain draft."""
+    return DRAFT
 
 
 def fixture_verdict(draft):

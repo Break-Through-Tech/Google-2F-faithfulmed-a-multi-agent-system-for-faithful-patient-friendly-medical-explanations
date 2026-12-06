@@ -181,7 +181,13 @@ class SimplifierStage(DemoStage):
                                  'no_retrieval variant; no background passages')
         if state['mode'] == 'offline-scripted':
             context = [] if no_retrieval else fixtures.CONTEXT
-            draft = fixtures.DRAFT + (' ' + fixtures.BAD_CLAIM if state['inject_demo_error'] else '')
+            draft = fixtures.DRAFT
+            if state['inject_demo_error']:
+                # Without a Verifier, keep the original ablation example so the
+                # unsupported claim can pass through the otherwise readable draft.
+                if state.get('variant') != 'no_verifier_refiner':
+                    draft = fixtures.REPAIR_DRAFT
+                draft = f'{draft} {fixtures.BAD_CLAIM}'
             mode = ('scripted draft; no model call; retrieval not run (no_retrieval variant)' if no_retrieval else
                     'scripted draft and cited fixture; no model call or vector search')
             if not no_retrieval:
@@ -293,15 +299,28 @@ class ReadabilityStage(DemoStage):
         unresolved = bool(state['final_verdict']['issues']) or bool(state['repair_blocker'])
         history, blocker = [], state['repair_blocker']
         no_verifier = state.get('variant') == 'no_verifier_refiner'
+        scripted = state['mode'] == 'offline-scripted'
+        scripted_rewrite = scripted and state.get('inject_demo_error', False) and not no_verifier
+        rewrite_kind = 'scripted' if scripted else 'model'
         # Readability rewrites are separate from Zurabi's exact clinical repairs.
         # Never use wording changes to bypass unresolved clinical findings.
-        if state['mode'] != 'offline-scripted' and not unresolved:
-            for round_number in range(1, MAX_REWRITES + 1):
+        if (not scripted or scripted_rewrite) and not unresolved:
+            max_rewrites = 1 if scripted_rewrite else MAX_REWRITES
+            for round_number in range(1, max_rewrites + 1):
                 if result['readability_status'] != 'needs_simplification':
                     break
-                async for e in execution.call(ctx,self.name,f'Readability rewrite / round {round_number}','model',rewrite_for_readability,box,text,
-                    state['source_report'], state['atoms'], state['retrieved_context'],
-                    model=state['model'], current_score=result['readability_score'],inputs={'draft':text,'score':result['readability_score']}):yield e
+                rewrite_name = f'Readability rewrite / round {round_number}'
+                rewrite_inputs = {'draft': text, 'score': result['readability_score']}
+                if scripted_rewrite:
+                    async for e in execution.call(ctx, self.name, rewrite_name, rewrite_kind,
+                            fixtures.scripted_readability_rewrite, box, inputs=rewrite_inputs):
+                        yield e
+                else:
+                    async for e in execution.call(ctx, self.name, rewrite_name, rewrite_kind,
+                            rewrite_for_readability, box, text, state['source_report'], state['atoms'],
+                            state['retrieved_context'], model=state['model'],
+                            current_score=result['readability_score'], inputs=rewrite_inputs):
+                        yield e
                 candidate=box['result']
                 if not isinstance(candidate, str) or not candidate.strip():
                     raise ValueError('Readability rewrite returned empty text.')
@@ -313,11 +332,11 @@ class ReadabilityStage(DemoStage):
                     f'Readability rewrite {round_number}: checking faithfulness before release.',
                     readability_history=history, faithfulness_recheck_required=True, final_answer='')
                 if no_verifier:
-                    yield execution.skip(ctx, self.name, f'Verifier recheck / wording {round_number}', 'model',
+                    yield execution.skip(ctx, self.name, f'Verifier recheck / wording {round_number}', rewrite_kind,
                                          'no_verifier_refiner variant')
                     candidate_verdict = NOT_RUN_VERDICT
                 else:
-                    async for e in execution.call(ctx,self.name,f'Verifier recheck / wording {round_number}','model',judge,box,state,candidate,
+                    async for e in execution.call(ctx,self.name,f'Verifier recheck / wording {round_number}',rewrite_kind,judge,box,state,candidate,
                             inputs={'candidate':candidate}):yield e
                     candidate_verdict=box['result']
                 async for e in execution.call(ctx,self.name,f'run_readability / round {round_number}','local',run_readability,box,candidate,
@@ -343,9 +362,10 @@ class ReadabilityStage(DemoStage):
                            revised_draft=text, final_verdict=verdict, readability_history=history,
                            faithfulness_recheck_required=False)
         if not history:
-            reason=('Scripted walkthrough; no rewrite' if state['mode']=='offline-scripted' else
+            reason=('Scripted walkthrough; no rewrite' if scripted and not scripted_rewrite else
                     'Unresolved clinical findings' if unresolved else 'No rewrite required by readability check')
-            yield execution.skip(ctx,self.name,'Readability rewrite','model',reason)
+            yield execution.skip(ctx,self.name,'Readability rewrite',
+                                 rewrite_kind if scripted_rewrite else 'model',reason)
         status = 'needs_review' if unresolved else ('complete' if result['readability_pass'] else result['readability_status'])
         banner = 'OFFLINE SCRIPTED WALKTHROUGH' if state['mode'] == 'offline-scripted' else 'LIVE DEMO'
         grade = result['readability_score'].get('flesch_kincaid_grade')
@@ -370,8 +390,9 @@ class ReadabilityStage(DemoStage):
                    'suggestion': result['suggestion'],
                    'run_status': status,
                    'stage_modes': {**state['stage_modes'], 'Readability':
-                       'Alicia scorer; at most two live wording rewrites, each reverified'
-                       if state['mode'] != 'offline-scripted' else 'Alicia scorer; scripted walkthrough; no rewrite'}}
+                       'Alicia scorer; scripted wording rewrite and recheck' if history and scripted_rewrite else
+                       'Alicia scorer; scripted walkthrough; no rewrite' if scripted else
+                       'Alicia scorer; at most two live wording rewrites, each reverified'}}
         yield emit(ctx, self.name, message, **updates)
 
 
