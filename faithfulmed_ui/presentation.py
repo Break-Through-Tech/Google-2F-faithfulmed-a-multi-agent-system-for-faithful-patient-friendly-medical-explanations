@@ -250,8 +250,11 @@ def engineering_html(state: dict) -> str:
     rows=state.get('execution_trace',[])
     if not rows:return '<p class="empty-note">Run a report to see actual steps and calls here.</p>'
     labels={'stage':'Workflow step','model':'Gemini model call','retrieval':'Retrieval function',
-            'local':'Local Python check/edit','scripted':'Scripted fixture'}
-    parts=['<div class="execution-timeline" aria-label="Execution history">']
+            'local':'Local Python check/edit','scripted':'Scripted replay'}
+    run_key = escape(str(rows[0].get('started_utc', '')))
+    parts=[f'<div class="execution-timeline" aria-label="Execution history" data-trace-run="{run_key}">']
+    active_stage = next((row['stage'] for row in reversed(rows)
+                         if row.get('kind') == 'stage' and row.get('status') == 'running'), None)
     for row in rows:
         duration=row.get('duration_ms')
         timing=f'{duration/1000:.2f} s' if isinstance(duration,(float,int)) else 'In progress'
@@ -259,7 +262,14 @@ def engineering_html(state: dict) -> str:
         details={k:row[k] for k in ('started_utc','inputs','output','error_type','service_code') if k in row}
         body=escape(json.dumps(details,ensure_ascii=False,indent=2))
         status=escape(str(row.get('status','unknown')))
-        parts.append(f'<details class="execution-entry {"execution-stage" if row.get("kind")=="stage" else ""}">'
+        is_stage = row.get('kind') == 'stage'
+        classes = ['execution-entry']
+        if is_stage:
+            classes.append('execution-stage')
+        if row.get('stage') == active_stage and (is_stage or row is rows[-1]):
+            classes.append('execution-active')
+        row_id = escape(str(row.get('id', '')))
+        parts.append(f'<details class="{" ".join(classes)}" data-trace-row="{row_id}">'
             f'<summary><strong>{escape(str(row.get("name","Operation")))}</strong>'
             f'<span>{escape(str(row.get("stage","")))} · {kind}</span>'
             f'<span class="execution-status">{status} · {timing}</span></summary>'

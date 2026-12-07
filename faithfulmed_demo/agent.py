@@ -113,11 +113,14 @@ class ExtractorStage(DemoStage):
         mode = 'scripted atoms for fixed example' if offline else 'live Gemini / Vaibhavi Extractor'
         yield emit(ctx, self.name, f'Extractor — {mode}\n\nSource note:\n{state["source_report"]}',
                    stage_modes={'Extractor': mode})
+        inputs = {'report': state['source_report'], 'model': state['model']}
         if offline:
             atoms = ClinicalAtoms.model_validate(fixtures.ATOMS)
-            yield execution.skip(ctx,self.name,'ClinicalExtractor / Gemini','model','Scripted facts; no model call')
+            async for event in execution.replay(ctx, self.name, 'ClinicalExtractor / Gemini',
+                                                inputs=inputs, output=atoms.model_dump()):
+                yield event
         else:
-            token=execution.start(ctx,self.name,'ClinicalExtractor / Gemini','model',{'report':state['source_report'],'model':state['model']})
+            token=execution.start(ctx,self.name,'ClinicalExtractor / Gemini','model',inputs)
             yield execution.event(ctx)
             usage = []
             try:
@@ -177,7 +180,7 @@ class SimplifierStage(DemoStage):
         # no_retrieval keeps retrieval_query in state (the runner checks it) but never searches.
         no_retrieval = state.get('variant') == 'no_retrieval'
         if no_retrieval:
-            yield execution.skip(ctx, self.name, 'MedlinePlus search', 'retrieval',
+            yield execution.skip(ctx, self.name, 'gemini_chroma.search', 'retrieval',
                                  'no_retrieval variant; no background passages')
         if state['mode'] == 'offline-scripted':
             context = [] if no_retrieval else fixtures.CONTEXT
@@ -191,8 +194,13 @@ class SimplifierStage(DemoStage):
             mode = ('scripted draft; no model call; retrieval not run (no_retrieval variant)' if no_retrieval else
                     'scripted draft and cited fixture; no model call or vector search')
             if not no_retrieval:
-                yield execution.skip(ctx,self.name,'MedlinePlus search','retrieval','Scripted reference passage')
-            yield execution.skip(ctx,self.name,'run_simplifier / Gemini','model','Scripted draft')
+                async for event in execution.replay(ctx, self.name, 'gemini_chroma.search',
+                        inputs={'query': state['retrieval_query']}, output=context):
+                    yield event
+            async for event in execution.replay(ctx, self.name, 'run_simplifier / Gemini',
+                    inputs={'fact_count': len(state['atoms']), 'passage_count': len(context), 'model': state['model']},
+                    output=draft):
+                yield event
         else:
             box={}
             if no_retrieval:

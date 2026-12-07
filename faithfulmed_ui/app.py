@@ -3,7 +3,7 @@
 import argparse
 import asyncio
 
-from faithfulmed_demo.translation import LANGUAGES, NOTICE, translate_explanation
+from faithfulmed_demo.translation import LANGUAGES, translate_explanation, translation_blocker
 from faithfulmed_demo.evidence_attribution import attribute_explanation
 from pathlib import Path
 
@@ -13,11 +13,33 @@ from faithfulmed_demo.config import ROOT
 from faithfulmed_demo.fixtures import SOURCE
 from .examples import BUILTIN, load_examples
 from .accessibility import READ_ALOUD_JS, STOP_SPEECH_JS
-from .pipeline import LIVE, MODES, Snapshot, stream_run
+from .pipeline import LIVE, MODES, REPAIR, Snapshot, stream_run
 from .presentation import (answer_markdown, checks_markdown, facts_rows, metrics_html,
                            progress_html, sources_html, status_html, trace_state, engineering_html, sentence_evidence_markdown)
 
 CSS = Path(__file__).with_name("style.css").read_text(encoding="utf-8")
+
+KEEP_TIMELINE_ENTRIES_OPEN = """
+const openRows = new Set();
+let runKey;
+element.addEventListener('toggle', (event) => {
+    const row = event.target;
+    if (!row.matches('details[data-trace-row]') || !element.contains(row)) return;
+    if (row.open) openRows.add(row.dataset.traceRow);
+    else openRows.delete(row.dataset.traceRow);
+}, true);
+watch('value', () => {
+    const timeline = element.querySelector('[data-trace-run]');
+    const nextRun = timeline?.dataset.traceRun;
+    if (nextRun !== runKey) {
+        openRows.clear();
+        runKey = nextRun;
+    }
+    timeline?.querySelectorAll('details[data-trace-row]').forEach((row) => {
+        if (openRows.has(row.dataset.traceRow)) row.open = true;
+    });
+});
+"""
 
 
 def presentation_theme():
@@ -61,14 +83,16 @@ def build_ui():
                                              elem_id="explanation", buttons=["copy"], sanitize_html=True)
                         with gr.Row():
                             read_english = gr.Button('Read English aloud', size='sm')
-                            stop_speech = gr.Button('Stop audio', size='sm')
+                            stop_english = gr.Button('Stop audio', size='sm')
                         with gr.Accordion('Read this in another language', open=False):
-                            gr.Markdown('Translate a completed live explanation. The English text stays above. '+NOTICE)
+                            gr.Markdown('Translate a completed explanation. The English text and its sources stay available.')
                             language = gr.Dropdown(choices=list(LANGUAGES), value='Spanish', label='Translation language')
                             translate_button = gr.Button('Translate explanation', interactive=False)
-                            translation_note = gr.Markdown('Run a live report first.')
+                            translation_note = gr.Markdown('Complete a report first.')
                             translated = gr.Markdown('', sanitize_html=True)
-                            read_translated = gr.Button('Read translation aloud', size='sm')
+                            with gr.Row():
+                                read_translated = gr.Button('Read translation aloud', size='sm')
+                                stop_translated = gr.Button('Stop audio', size='sm')
                             gr.Markdown('Read aloud uses an available browser/device voice. Language support varies.')
                         with gr.Accordion('Sentence-by-sentence evidence', open=False):
                             link_button = gr.Button('Suggest evidence links', interactive=False)
@@ -77,9 +101,9 @@ def build_ui():
                             sources = gr.HTML(sources_html({}))
                         gr.Markdown('Check pending results and follow-up instructions in your explanation. If the result needs review, use the original report and ask your care team for clarification.',elem_classes='muted')
                     with gr.Tab("Engineering view"):
-                        gr.Markdown('### Execution timeline\nActual workflow steps and calls from this run. Expand an entry for inputs and outputs. Local functions, Gemini calls, and scripted data are labeled separately.')
+                        gr.Markdown('### Execution timeline\nExpand an entry to see its inputs and outputs. Scripted replays show prepared responses in the same format as live calls.')
                         progress = gr.HTML(progress_html(idle))
-                        timeline = gr.HTML(engineering_html({}))
+                        timeline = gr.HTML(engineering_html({}), js_on_load=KEEP_TIMELINE_ENTRIES_OPEN)
                         metrics = gr.HTML(metrics_html(idle))
                         gr.Markdown("### Facts from the original report")
                         facts = gr.Dataframe(headers=["Fact", "Assertion", "Exact source quote"],
@@ -97,7 +121,7 @@ def build_ui():
             return ('<div class="result-status idle"><span class="status-dot"></span><div><strong>Ready when you are</strong><p>Run the pipeline to check the selected report.</p></div></div>',
                     progress_html(idle), metrics_html(idle), "Your explanation will appear here when the checks finish.",
                     sources_html({}), [], checks_markdown({}), {}, engineering_html({}), {},
-                    gr.Button(interactive=False), 'Run a live report first.', '',
+                    gr.Button(interactive=False), 'Complete a report first.', '',
                     gr.Button(interactive=False), 'Run a live report first.')
 
         def select_example(choice):
@@ -113,6 +137,8 @@ def build_ui():
             live = value == LIVE
             note = ("Uses Gemini and your local MedlinePlus index. Use public or synthetic reports for this demo." if live else
                     "Scripted example only: fixed chest-pain text, no Gemini calls or database search. The repair walkthrough shows one fact repair and one readability rewrite, each rechecked.")
+            if value == REPAIR:
+                note += " The timeline pauses briefly after each operation."
             return (gr.Dropdown(value=BUILTIN, interactive=live), gr.Textbox(value=SOURCE, interactive=live),
                     examples[BUILTIN]["note"], note, *reset_outputs())
 
@@ -127,17 +153,20 @@ def build_ui():
         report.input(report_edited, [report], [example_note, *reset_components], js="(x) => { if (window.speechSynthesis) window.speechSynthesis.cancel(); return x; }", queue=False, api_visibility="private")
 
         async def run_report(text, selected_mode):
-            async for view in stream_run(text, selected_mode):
+            async for view in stream_run(text, selected_mode, replay_step_delay=3):
                 unlocked = view.finished
                 live = selected_mode == LIVE
+                blocker = translation_blocker(view.state)
+                can_translate = unlocked and not blocker
                 yield (status_html(view), progress_html(view), metrics_html(view), answer_markdown(view),
                        sources_html(view.state), facts_rows(view.state), checks_markdown(view.state), trace_state(view.state), engineering_html(view.state),
                        gr.Button(interactive=unlocked, value="Run again →" if unlocked else "Processing report…"),
                        gr.Radio(interactive=unlocked), gr.Dropdown(interactive=unlocked and live),
                        gr.Textbox(interactive=unlocked and live),
                        view.state if unlocked else {},
-                       gr.Button(interactive=unlocked and live and view.state.get('run_status') == 'complete'),
-                       'Choose a language to translate the explanation.' if unlocked and live and view.state.get('run_status') == 'complete' else 'Translation requires a completed live explanation.', '',
+                       gr.Button(interactive=can_translate),
+                       'Choose a language to translate the explanation.' if can_translate else
+                       blocker if unlocked else 'Complete a report first.', '',
                        gr.Button(interactive=unlocked and live and view.state.get('run_status') == 'complete'), 'Run a live report first.' if not unlocked else 'Select Suggest evidence links to inspect each explanation block.')
 
         run_button.click(run_report, [report, mode],
@@ -145,7 +174,7 @@ def build_ui():
                          concurrency_limit=1, concurrency_id="faithfulmed", trigger_mode="once",
                          show_progress="minimal", api_name="simplify", api_visibility="private")
         async def translate_current(state, choice, current_report):
-            # Lock the inputs during the two bounded calls so an old translation cannot
+            # Lock the inputs during translation so an old translation cannot
             # be displayed under a different report. No source or error body is logged.
             yield ('Checking translation…', '', *[gr.update(interactive=False) for _ in range(6)])
             note, text = 'Translation needs review. The English explanation is unchanged.', ''
@@ -153,17 +182,20 @@ def build_ui():
                 if state.get('source_report', '').strip() != current_report.strip():
                     raise ValueError('Run the current report before translating.')
                 result = await asyncio.wait_for(asyncio.to_thread(translate_explanation, state, choice), timeout=150)
-                if result.status == 'automated_checks_passed':
-                    note, text = NOTICE, result.text
+                if result.status in ('automated_checks_passed', 'scripted'):
+                    note, text = result.notice, result.text
                 else:
                     note += ' Automated integrity or meaning checks did not clear the candidate.'
-            except (ValueError, TimeoutError):
-                note = 'Translation is unavailable or needs review. Run a live report and check the local model configuration.'
+            except ValueError:
+                note = translation_blocker(state) or 'Complete the current report before translating.'
+            except TimeoutError:
+                note = 'Translation timed out. Try again later.'
             except Exception:
                 note = 'The translation service failed. Try again later. The English explanation is unchanged.'
-            yield (note, text, gr.update(interactive=True), gr.update(interactive=True),
-                   gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True),
-                   gr.update(interactive=True))
+            live = state.get('mode') == 'live'
+            yield (note, text, gr.update(interactive=True), gr.update(interactive=live),
+                   gr.update(interactive=live), gr.update(interactive=True), gr.update(interactive=True),
+                   gr.update(interactive=not translation_blocker(state)))
 
         translate_button.click(translate_current, [run_state, language, report],
             [translation_note, translated, run_button, report, example, mode, language, translate_button],
@@ -187,7 +219,8 @@ def build_ui():
             api_name='evidence', api_visibility='private', show_progress='minimal')
         read_english.click(fn=None, inputs=[answer], js=READ_ALOUD_JS, queue=False)
         read_translated.click(fn=None, inputs=[translated, language], js=READ_ALOUD_JS, queue=False)
-        stop_speech.click(fn=None, js=STOP_SPEECH_JS, queue=False)
+        stop_english.click(fn=None, js=STOP_SPEECH_JS, queue=False)
+        stop_translated.click(fn=None, js=STOP_SPEECH_JS, queue=False)
         language.change(lambda: ('Select Translate explanation to use this language.', ''),
                         outputs=[translation_note, translated], queue=False, api_visibility='private')
     return app.queue(max_size=8, default_concurrency_limit=1)

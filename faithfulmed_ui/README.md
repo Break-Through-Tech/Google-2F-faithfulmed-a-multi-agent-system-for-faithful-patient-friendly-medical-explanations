@@ -62,6 +62,10 @@ changes the frozen reports. Source caveats appear below the example selector.
    wording** preserves the draft and the reason. A stopped run has no final answer.
 
 Both tabs display the same run. Switching tabs does not call Gemini again.
+The scripted repair walkthrough pauses briefly after each operation for narration.
+In Engineering view, the Extractor, MedlinePlus search, and Simplifier show
+expandable inputs and outputs labeled **Scripted replay**. The highlighted
+stage follows the run, and expanded entries stay open as the timeline updates.
 In **Engineering view**, expand a timeline entry to inspect its recorded inputs,
 outputs, elapsed time, and status. The labels distinguish Gemini model calls,
 retrieval functions, local Python checks/edits, and scripted fixtures. A skipped
@@ -70,6 +74,9 @@ The timeline records actual execution rather than treating every workflow step
 as a separate model call. The saved-state panel contains the underlying trace.
 
 The scripted modes always use the fixed synthetic note and disable custom input.
+Once either walkthrough finishes, **Read this in another language** offers
+prepared translations of the chest-pain explanation in the same five languages
+as live mode. These translations load locally, without a Gemini call.
 They do not silently replace failed live calls. Live mode uses the focused demo
 query only for the unchanged synthetic note; other reports use the full report
 as the retrieval query after Carlin's runner alignment was merged in PR #28.

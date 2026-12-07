@@ -39,6 +39,20 @@ def test_scripted_repair_shows_one_edit_and_one_readability_rewrite():
         ('run_readability / round 1', 'local'),
     ]
     assert not any(row['kind'] == 'model' and row['status'] == 'completed' for row in rows)
+    calls = {row['name']: row for row in rows}
+    expected_replays = {
+        'ClinicalExtractor / Gemini': ({'report': fixtures.SOURCE, 'model': state['model']}, state['atoms']),
+        'gemini_chroma.search': ({'query': state['retrieval_query']}, fixtures.CONTEXT),
+        'run_simplifier / Gemini': ({
+            'fact_count': len(state['atoms']), 'passage_count': len(fixtures.CONTEXT), 'model': state['model'],
+        }, state['draft']),
+    }
+    for name, (inputs, output) in expected_replays.items():
+        row = calls[name]
+        assert (row['kind'], row['status']) == ('scripted', 'completed')
+        assert (row['inputs'], row['output']) == (inputs, output)
+    assert any('execution-active' in engineering_html(view.state) for view in views if not view.finished)
+    assert 'Scripted replay' in engineering_html(state)
     assert len(state['refinement_history']) == len(state['readability_history']) == 1
     assert state['refinement_history'][0]['verdict']['issues'] == []
     rewrite = state['readability_history'][0]

@@ -10,12 +10,15 @@ from google.genai import types
 from pydantic import BaseModel, ConfigDict
 
 from .config import MODEL, require_text
+from .fixtures import DRAFT, SOURCE
 from .model_backend import model_client
+from .scripted_translations import SCRIPTED_TRANSLATIONS
 
 LANGUAGES = {'Spanish': 'es', 'Hindi': 'hi', 'French': 'fr', 'Arabic': 'ar', 'Mandarin Chinese': 'zh'}
 NOTICE = ('Machine-generated translation. Automated checks do not establish medical accuracy. '
           'Confirm important details with your care team or a qualified interpreter. '
           'The English explanation and its sources remain available.')
+SCRIPTED_NOTICE = 'Prepared translation of the synthetic chest-pain example.'
 
 
 class TranslationPayload(BaseModel):
@@ -100,20 +103,36 @@ def generate_json(payload, schema, instruction, model):
     return schema.model_validate_json(require_text(response))
 
 
+def translation_blocker(state):
+    """Return the reason translation is unavailable, or an empty string."""
+    original = state.get('final_answer') or ''
+    if state.get('run_status') != 'complete' or not original.strip():
+        return 'Translation requires a completed English explanation.'
+    if state.get('faithfulness_recheck_required') or state.get('repair_blocker') or (state.get('final_verdict') or {}).get('issues'):
+        return 'Unresolved findings prevent translation.'
+    if state.get('variant', 'full') != 'full':
+        return 'Ablation outputs cannot be translated in the patient demo.'
+    if len(original) > 30000:
+        return 'The explanation is too long to translate in this demo.'
+    mode = state.get('mode')
+    if mode == 'offline-scripted':
+        if state.get('source_report') != SOURCE or original != DRAFT:
+            return 'No prepared translation is available for this scripted explanation.'
+    elif mode != 'live':
+        return 'Translation is unavailable for this run mode.'
+    return ''
+
+
 def translate_explanation(state, language, *, model=MODEL, generate=generate_json):
     if language not in LANGUAGES:
         raise ValueError('Choose a supported translation language.')
-    original = state.get('final_answer') or ''
-    if state.get('run_status') != 'complete' or not original.strip():
-        raise ValueError('Translation requires a released English explanation.')
-    if state.get('faithfulness_recheck_required') or state.get('repair_blocker') or state.get('final_verdict', {}).get('issues'):
-        raise ValueError('Unresolved findings prevent translation.')
-    if state.get('mode') != 'live':
-        raise ValueError('Live translation is available only for live explanations, not scripted walkthroughs.')
-    if state.get('variant', 'full') != 'full':
-        raise ValueError('Ablation outputs cannot be translated in the patient demo.')
-    if len(original) > 30000:
-        raise ValueError('The explanation is too long to translate in this demo.')
+    if blocker := translation_blocker(state):
+        raise ValueError(blocker)
+    original = state['final_answer']
+    if state['mode'] == 'offline-scripted':
+        return TranslationResult(language=language, source_sha256=source_hash(original),
+                                 status='scripted', text=SCRIPTED_TRANSLATIONS[language].strip(),
+                                 notice=SCRIPTED_NOTICE)
     terms = protected_terms(state)
     result = TranslationResult(language=language, source_sha256=source_hash(original),
         status='needs_review', model=model, checks=[])
