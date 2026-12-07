@@ -44,6 +44,12 @@ def skip(ctx,stage,name,kind,reason):
     token=start(ctx,stage,name,kind)
     return finish(ctx,token,'skipped',{'reason':reason})
 
+async def replay(ctx, stage, name, *, inputs, output):
+    """Record the fixture used in place of a live call."""
+    token = start(ctx, stage, name, 'scripted', inputs)
+    yield event(ctx)
+    yield finish(ctx, token, output=output)
+
 def fail_open_calls(ctx,stage,error):
     rows=copy.deepcopy(ctx.session.state.get('execution_trace',[]))
     now=datetime.now(timezone.utc)

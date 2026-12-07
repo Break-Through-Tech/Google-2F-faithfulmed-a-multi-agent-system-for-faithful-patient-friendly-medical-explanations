@@ -61,7 +61,7 @@ def completed_stage(author: str, delta: dict) -> str | None:
     return None
 
 
-async def stream_run(report: str, mode: str, *, timeout: float = 600):
+async def stream_run(report: str, mode: str, *, timeout: float = 600, replay_step_delay: float = 0):
     """Every request gets its own runner, agent, and memory-only session."""
     view = Snapshot()
     try:
@@ -101,6 +101,11 @@ async def stream_run(report: str, mode: str, *, timeout: float = 600):
                 if view.state.get("run_status") == "failed":
                     view.error = view.state.get("error") or "The pipeline stopped before producing a final answer."
                 yield copy.deepcopy(view)
+                trace = delta.get("execution_trace")
+                if mode == REPAIR and replay_step_delay and trace:
+                    last = trace[-1]
+                    if last["kind"] != "stage" and last["status"] == "completed":
+                        await asyncio.sleep(replay_step_delay)
             session = await sessions.get_session(app_name="faithfulmed_ui", user_id=identity, session_id=identity)
             if session:
                 view.state = copy.deepcopy(session.state)

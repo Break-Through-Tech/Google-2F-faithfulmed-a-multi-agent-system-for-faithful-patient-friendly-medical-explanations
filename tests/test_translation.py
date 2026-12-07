@@ -6,7 +6,8 @@ from unittest.mock import Mock, patch
 import pytest
 from pydantic import ValidationError
 
-from faithfulmed_demo.translation import (TranslationPayload, TranslationReview, integrity_issues,
+from faithfulmed_demo.fixtures import DRAFT, SOURCE
+from faithfulmed_demo.translation import (LANGUAGES, TranslationPayload, TranslationReview, integrity_issues,
     generate_json, source_hash, translate_explanation)
 
 
@@ -54,9 +55,36 @@ def test_meaning_failure_hides_even_number_preserving_candidate():
 @pytest.mark.parametrize('changes',[{'run_status':'needs_review'},{'final_answer':''},
     {'mode':'offline-scripted'},{'variant':'no_verifier_refiner'},{'faithfulness_recheck_required':True},
     {'final_verdict':{'issues':[{'category':'omission'}]}}])
-def test_only_live_cleared_full_outputs_can_translate(changes):
+def test_ineligible_outputs_cannot_translate(changes):
     fake=Mock()
     with pytest.raises(ValueError):translate_explanation({**state(),**changes},'Spanish',generate=fake)
+    fake.assert_not_called()
+
+
+@pytest.mark.parametrize('language', LANGUAGES)
+def test_scripted_translation_uses_prepared_text_without_a_model(language):
+    completed = {**state(), 'mode': 'offline-scripted', 'source_report': SOURCE,
+                 'final_answer': DRAFT, 'atoms': []}
+    fake = Mock()
+    result = translate_explanation(completed, language, generate=fake)
+    assert result.status == 'scripted'
+    assert result.source_sha256 == source_hash(DRAFT)
+    assert result.text.startswith('### ') and result.text != DRAFT
+    assert 'Prepared translation' in result.notice
+    fake.assert_not_called()
+
+
+@pytest.mark.parametrize('changes', [
+    {'final_answer': DRAFT + ' Extra text.'},
+    {'source_report': 'A different report.'},
+    {'run_status': 'needs_review'},
+])
+def test_scripted_translation_requires_the_released_fixture(changes):
+    completed = {**state(), 'mode': 'offline-scripted', 'source_report': SOURCE,
+                 'final_answer': DRAFT, **changes}
+    fake = Mock()
+    with pytest.raises(ValueError):
+        translate_explanation(completed, 'Spanish', generate=fake)
     fake.assert_not_called()
 
 
