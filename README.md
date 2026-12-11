@@ -1,126 +1,100 @@
 # FaithfulMed
 
-September baseline: see [the runnable demo, task specification, and retrieval handoff](baseline/README.md).
+FaithfulMed turns medical reports into plain-language explanations while preserving details such as test results, uncertainty, medication instructions, and follow-up. The Gradio app lets readers see the explanation and its sources. An engineering view shows which steps ran, what they received, and how they handled issues.
 
-Presentation UI: see [the Gradio setup and walkthrough](faithfulmed_ui/README.md).
-Run `python -m faithfulmed_ui.app` from the project root, then open http://127.0.0.1:7860.
+Built for the Google 2F challenge in Break Through Tech AI Studio, Fall 2026. FaithfulMed is a research prototype evaluated with public and synthetic examples.
 
-> 💡 **Note for the team:** This is just a template. Update the above title with your AI Studio Challenge Project name. Remove all guidance notes and example text in this template and populate this README with your own content. You can work on this README throughout AI Studio, and get feedback from your AI Studio Coach and Challenge Advisor before finalizing it.  
+## Team and contributions
 
----
+| Team member | GitHub | Contributions |
+| --- | --- | --- |
+| Ruhma Arshad | [@ruhma-a](https://github.com/ruhma-a) | Explored and cleaned MedlinePlus data, developed the Simplifier and its prompts, summarized five-report clinical scoring, and contributed to the UI’s evidence links. |
+| Vaibhavi Srivastava | [@vai67](https://github.com/vai67) | Built the clinical Extractor, improved how it captured facts and source quotes, and helped deliver translation, read-aloud, and sentence-level evidence in the UI. |
+| Sajib “Rafi” Hossain | [@rafihoss](https://github.com/rafihoss) | Curated and froze the 50-report evaluation set, built the Gemini/Chroma retrieval index, integrated the Verifier, and added verified readability rewrites. Reviewed the MedAESQA and BioACE papers to refine the citation-support rules and calibrated the judge against human labels. Ran and scored the 50-report baseline-versus-ADK comparison and a 10-report pilot to test the effect of MedlinePlus retrieval on the baseline. |
+| Alicia Garcia | [@ag45566](https://github.com/ag45566) | Built the readability scorer and workflow integration, compared readability in the five-report pilot, and contributed evaluation tooling and the no-readability variant. |
+| Zurabi Kochiashvili | [@Zurab1K](https://github.com/Zurab1K) | Built the single-Gemini baseline with retrieval, documented the task specification, and implemented and tested the Refiner’s source-backed edits. |
+| Carlin Verano | [@carlinnv](https://github.com/carlinnv) | Built the initial ADK workflow, including Intake and QuoteCheck, and drafted the success rubric. Developed the resumable paired comparison runner and ablation variants and added tooling to analyze errors by report type and stage. |
+| Jenna Hunte | [@jehunte](https://github.com/jehunte) | Break Through Tech Coach |
 
-### 👥 **Team Members**
+## Run the demo
 
-| Name                  | GitHub Handle | Contribution                                                             |
-|-----------------------|---------------|--------------------------------------------------------------------------|
-| Jenna Hunte           | @jehunte      | Break Through Tech Coach                                                 |
-| Ruhma Arshad          | @ruhma-a      | Simplifier Agent                                                         |
-| Vaibhavi Srivastava   | @vai67        | Extractor Agent                                                          |
-| Sajib "Rafi" Hossain  | @rafihoss     | Verifier Agent                                                           |
-| Alicia Garcia         | @ag45566      | Readability Agent                                                        |
-| Zurabi Kochiashvili   | @Zurab1K      | Refiner Agent                                                            |
-| Carlin Verano         | @carlinnv     | ADK orchestration and success rubric                                     |
+Clone the repository and run these commands from its root with Python 3.11 or newer.
 
----
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r faithfulmed_ui/requirements.txt
+.\.venv\Scripts\python.exe -m nltk.downloader cmudict
+.\.venv\Scripts\python.exe -m faithfulmed_ui.app
+```
 
-## 🎯 **Project Highlights**
+On macOS or Linux, use `.venv/bin/python` for the last three commands. Open [the local app](http://127.0.0.1:7860).
 
-**Example:**
+- **Scripted repair walkthrough.** Under **Demo settings**, select this mode and click **Simplify report**. The synthetic chest-pain example shows one factual repair and one readability rewrite, with a Verifier recheck after each. It runs without a Gemini key or retrieval index. Open **Engineering view** to inspect the scripted inputs and outputs.
+- **Live Gemini.** Set `GEMINI_API_KEY` in a local `.env` file at the repository root and install the shared MedlinePlus index. Then select **Live Gemini** and use a public or synthetic report. [Index setup](data_pipeline/GEMINI_MEDLINEPLUS.md)
 
-- Developed a machine learning model using `[model type/technique]` to address `[challenge project task]`.
-- Achieved `[key metric or result]`, demonstrating `[value or impact]` for `[host company]`.
-- Generated actionable insights to inform business decisions at `[host company or stakeholders]`.
-- Implemented `[specific methodology]` to address industry constraints or expectations.
+The [Gradio guide](faithfulmed_ui/README.md) covers the User view, evidence links, and translation and read-aloud options. The [ADK Web guide](faithfulmed_demo/README.md) covers the developer demo, and the [evaluation guide](evaluation/RUNNING_COMPARISONS.md) explains how to reproduce paired runs.
 
----
+## Data and exploratory analysis
 
-## 👩🏽‍💻 **Setup and Installation**
+| Dataset | How we used it |
+| --- | --- |
+| MTSamples | We explored 4,999 sample transcriptions and retained 2,218 after cleaning. We looked at report length, specialty, structure, and whether there was enough meaningful content to test preservation of details such as medications, findings, and follow-up. We froze 50 reports, including 48 medium-length reports of 295–528 words and two documented Allergy/Immunology exceptions. Fixing the report IDs and text gave both systems the same inputs. [EDA notebook](EDAs/mtsamples_eda.ipynb) · [Selection and freeze record](data/curated_baseline/README.md) |
+| MedlinePlus | The EDA documented topic structure and how to clean and parse it for search. We split 1,979 topics into 6,883 passages, retained their source URLs, and indexed Gemini embeddings in Chroma for retrieval of general health background. [EDA](data_pipeline/MedLineEDA.md) · [Index setup](data_pipeline/GEMINI_MEDLINEPLUS.md) |
+| MedAESQA | We reviewed existing human evidence-support labels and how the dataset defines citation support. Those labels gave us a reference for comparing Gemini’s citation judgments with human judgments. [EDA](EDAs/MedAESQA/README.md) · [Calibration report](evaluation/CALIBRATION.md) |
 
-**Provide step-by-step instructions so someone else can run your code and reproduce your results. Depending on your setup, include:**
+## Architecture
 
-* How to clone the repository
-* How to install dependencies
-* How to set up the environment
-* How to access the dataset(s)
-* How to run the notebook or scripts
+Google’s Agent Development Kit (ADK) runs the workflow. Gemini handles extraction, drafting, and verification. Local Python handles source-quote checks, targeted edits, and readability scoring.
 
----
+1. **Intake, Extractor, and QuoteCheck** receive the report, extract facts with source quotes, and check that those quotes appear in the report.
+2. **Simplifier** drafts the explanation. It uses the report for patient-specific details and retrieved MedlinePlus passages for general background.
+3. **Verifier and Refiner** check for unsupported claims, changed facts, and important omissions. When the report supports a targeted edit, the Refiner applies it and sends the revised draft back to the Verifier.
+4. **Readability** measures the Flesch–Kincaid grade level, an estimate of reading difficulty. When a draft exceeds grade 8, the workflow can simplify the wording, verify the revised facts, and score it again. A draft with problems that remain after the allowed attempts is held for review.
 
-## 🏗️ **Project Overview**
+For comparison, the **baseline** uses one Gemini call to write the explanation. Both systems used Gemini 3.8 Flash and the same retrieval configuration in the main comparison. [Baseline design](baseline/README.md) · [Architecture decisions](docs/adr/README.md)
 
-**Describe:**
+## Results
 
-- How this project is connected to the Break Through Tech AI Program
-- Your AI Studio host company and the project objective and scope
-- The real-world significance of the problem and the potential impact of your work
+### Report simplification
 
----
+Both systems attempted the same 50 reports. The baseline released 45 answers and the ADK workflow released 34. ADK held 4 drafts for review. The paired quality comparison uses 29 reports for which both systems released answers, retrieval matched, and scoring succeeded.
 
-## 📊 **Data Exploration**
+| Measure on those 29 reports | Single-Gemini baseline | Full ADK workflow |
+| --- | ---: | ---: |
+| Answers at grade 8 or below | 25/29 | 29/29 |
+| Claims marked supported by the evaluator | 1,026/1,039 (98.75%) | 1,034/1,047 (98.76%) |
+| Answers flagged for a clinically meaningful unsupported claim | 1/29 | 0/29 |
 
-**You might consider describing the following (as applicable):**
+The full workflow reached the reading target on four more paired answers. The **0.01 percentage-point gain** in supported claims fell short of the **15-point target**. In a separate 10-report pilot, the baseline’s patient-claim support stayed near 100% both with and without MedlinePlus. With retrieval, the baseline included more supported general background. [50-report comparison and retrieval pilot](evaluation/FULL_50_GENERATION.md)
 
-* The dataset(s) used: origin, format, size, type of data
-* Data exploration and preprocessing approaches
-* Insights from your Exploratory Data Analysis (EDA)
-* Challenges and assumptions when working with the dataset(s)
+### Citation-support calibration
 
-**Potential visualizations to include:**
+Our final **retrospective** comparison on 31 previously reviewed MedAESQA cases reached **80.65% agreement (25/31)** and **Cohen’s κ = 0.609**. Cohen’s κ measures agreement after accounting for how much agreement would be expected by chance. This run met the project’s numeric targets of at least 80% agreement and κ of 0.60. The original judge scored 74.2% agreement and κ of 0.498 on the same cases. These scores measure agreement with human labels on citation support. [Calibration report](evaluation/CALIBRATION.md)
 
-* Plots, charts, heatmaps, feature visualizations, sample dataset images
+### Ablation pilot
 
----
+We ran and scored five reports with the baseline, the full workflow, and four variants. Each variant removed one part: readability rewriting, extraction, retrieval, or the Verifier–Refiner pair. The pilot was designed to show what each part contributes to quality, readability, and runtime. [Comparison runner guide](evaluation/RUNNING_COMPARISONS.md) · [Ablation table script](ablation_table.py)
 
-## 🧠 **Model Development**
+## Next steps
 
-**You might consider describing the following (as applicable):**
-
-* Model(s) used (e.g., CNN with transfer learning, regression models)
-* Feature selection and Hyperparameter tuning strategies
-* Training setup (e.g., % of data for training/validation, evaluation metric, baseline performance)
-
-
----
-
-## 📈 **Results & Key Findings**
-
-**You might consider describing the following (as applicable):**
-
-* Performance metrics (e.g., Accuracy, F1 score, RMSE)
-* How your model performed
-* Insights from evaluating model fairness
-
-**Potential visualizations to include:**
-
-* Confusion matrix, precision-recall curve, feature importance plot, prediction distribution, outputs from fairness or explainability tools
+- Investigate why generation failed or drafts were held, and report the release rate alongside quality scores in future comparisons.
+- Expand the ablation pilot across more report types and compare model backends using the same inputs and scoring rules.
+- Have bilingual reviewers assess whether translated explanations preserve clinical meaning.
 
 ---
 
-## 🚀 **Next Steps**
+## License
 
-**You might consider addressing the following (as applicable):**
-
-* What are some of the limitations of your model?
-* What would you do differently with more time/resources?
-* What additional datasets or techniques would you explore?
+Licensing information for FaithfulMed will be posted here once finalized. Third-party datasets and source materials remain subject to their respective terms.
 
 ---
 
-## 📝 **License**
+## References
 
-Specify how your project can be used by others. Choose an appropriate license and link it here (e.g., MIT, Apache 2.0). Make sure your Challenge Advisor approves of the selected license type. 
+- [Challenge overview and success criteria](Challenge-Project-Overview.md)
+- [MedAESQA and BioACE references and how they informed the citation policy](evaluation/CALIBRATION.md)
+- [Data and retrieval documentation](data/README.md)
 
-**Example:**
-This project is licensed under the MIT License.
+## Acknowledgments
 
----
-
-## 📄 **References** (Optional but encouraged)
-
-Cite relevant papers, articles, or resources that supported your project.
-
----
-
-## 🙏 **Acknowledgements** (Optional but encouraged)
-
-Thank your Challenge Advisor, host company representatives, TA, and others who supported your project.
+Thank you to our challenge advisor, **Samaneh Kazemi Nafchi**, for volunteering her time and sharing scoring examples that helped us distinguish unsupported claims from missing facts. Her advice also helped us focus our ablation pilot and put accuracy first when weighing readability and speed. Thank you to **Jenna Hunte** for coaching us through the project and helping us present the workflow clearly, and to **Google** and **Break Through Tech AI Studio** for the opportunity.
